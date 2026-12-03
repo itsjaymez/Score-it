@@ -30,8 +30,23 @@ The app is one web page running in a native Android shell:
 | `app/src/main/java/.../MainActivity.kt` | The Android shell: WebView, native haptics (vibration primitives with fallbacks), accelerometer for shake-to-roll, back button, keep-screen-on, system bar colours. |
 | `tools/make_icon.py` | Generates the logo and the adaptive launcher icon. |
 | `branding/` | Logo files (`logo.svg`, `logo-512.png` for the Play Store listing). |
+| `ROADMAP.md` | What's done, what's next, and future ideas such as accounts and shared games. |
 
 Open the folder in Android Studio to run it on a connected phone, or let GitHub Actions build it.
+
+## Other platforms
+
+### Android tablets
+The same APK runs on tablets. On a tablet the app fills the screen, the wheel and scores grow, the games grid shows more cards per row, and the screen can rotate. To list it for tablets on Google Play, add tablet screenshots to the store listing.
+
+### iPhone and iPad
+The app is one web page in a small native shell, so iOS needs its own shell around the same `web/app.html`:
+
+1. **Quickest: a web app.** Host the page (GitHub Pages works) and open it in Safari, then **Share → Add to Home Screen**. It runs full screen and works offline after the first load. iPhones don't let web pages vibrate, so there are no haptic ticks, and shake-to-roll asks for motion permission the first time.
+2. **Proper app: a Swift shell.** A small Xcode project that loads `web/app.html` in a WKWebView, mirroring `MainActivity.kt`: Core Haptics for the ticks, Core Motion for shake, keep-screen-awake and status bar colours. One project covers iPhone and iPad.
+   - You need a Mac with Xcode to run it on your own iPhone, and an Apple Developer account (US$99 a year) for TestFlight and the App Store.
+   - GitHub Actions has macOS runners that can build it, but signing still needs your Apple account.
+3. **Alternative: Capacitor.** Rebuild both shells with Capacitor, which generates the Android and iOS projects from one web app and has ready-made haptics and motion plugins. It's more tooling, but one setup covers both platforms.
 
 ## Before the Play Store
 
