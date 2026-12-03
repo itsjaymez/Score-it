@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Score It logo: a meeple inside a scoring ring">
+<defs>
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1B1B20"/><stop offset="1" stop-color="#050506"/></linearGradient>
+<radialGradient id="shine" cx=".35" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></radialGradient>
+<linearGradient id="mp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6E1D6"/></linearGradient>
+</defs>
+<rect width="512" height="512" rx="116" fill="url(#bg)"/>
+<path d="M256 86A170 170 0 1 1 256 426A170 170 0 1 1 256 86" fill="none" stroke="#202025" stroke-width="58"/>
+<circle cx="256" cy="256" r="199" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="2"/>
+<circle cx="256" cy="256" r="141" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="2"/>
+<path d="M142.2 129.7A170 170 0 0 1 351.1 115.1" fill="none" stroke="#E2553F" stroke-opacity=".42" stroke-width="54" stroke-linecap="round"/>
+<circle cx="351.1" cy="115.1" r="27" fill="#E2553F"/><circle cx="351.1" cy="115.1" r="27" fill="url(#shine)"/>
+<circle cx="396.9" cy="351.1" r="27" fill="#3E7BE6"/><circle cx="396.9" cy="351.1" r="27" fill="url(#shine)"/>
+<circle cx="160.9" cy="396.9" r="27" fill="#E8A930"/><circle cx="160.9" cy="396.9" r="27" fill="url(#shine)"/>
+<circle cx="91.0" cy="214.9" r="27" fill="#2FA572"/><circle cx="91.0" cy="214.9" r="27" fill="url(#shine)"/>
+<path d="M182.4 351.8A73.6 10.1 0 1 1 329.6 351.8A73.6 10.1 0 1 1 182.4 351.8Z" fill="#000" fill-opacity=".45"/>
+<path d="M 235.8 232.2 L 176.9 245.1 Q 164.0 248.8 170.4 263.5 L 215.5 273.6 L 186.1 337.1 Q 182.4 350.0 199.0 350.0 H 241.3 L 256.0 315.0 L 270.7 350.0 H 313.0 Q 329.6 350.0 325.9 337.1 L 296.5 273.6 L 341.6 263.5 Q 348.0 248.8 335.1 245.1 L 276.2 232.2 Z" fill="url(#mp)"/>
+<path d="M228.4 202.8A27.6 27.6 0 1 1 283.6 202.8A27.6 27.6 0 1 1 228.4 202.8Z" fill="url(#mp)"/>
+</svg>
