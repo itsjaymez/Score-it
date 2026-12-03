@@ -17,7 +17,10 @@ A scorekeeper for any game, built for Android. Hold a player's colour on the rin
 2. Under the latest release, tap **ScoreIt-N.apk** to download it.
 3. Open the download. If Android asks, allow your browser to install apps.
 
-Every push to `main` builds a new APK automatically. Each one installs over the last and keeps your games.
+### Updates arrive by themselves
+Each time the app opens, it downloads the newest `app/src/main/assets/index.html` from this repo's `main` branch. The new version loads on its own once you're back on the home screen, and your games are kept. **Settings → Updates → Check now** checks straight away.
+
+So most changes (screens, themes, dice, scoring) only need a push to `main`. Install a new APK only when `MainActivity.kt`, the manifest or the icon changes. Installing a new APK replaces any downloaded page with the one built into it.
 
 ## How it's built
 

@@ -1503,6 +1503,20 @@ table.ss{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
       togRow('Hold and shake', 'Hold the dice button on the score screen and shake to roll', S().holdShake, v => { S().holdShake = v; save(); }),
       segRow('Shake sensitivity', null, ['low', 'medium', 'high'], S().sens, v => { S().sens = v; save(); }, v => v === 'medium' ? 'Med' : v[0].toUpperCase() + v.slice(1))
     ], motion.seen ? 'Motion sensor found. Open the dice tray and give your phone a shake to test.' : NATIVE ? 'This phone has no motion sensor, so shaking won’t roll. Flick the dice across the felt instead.' : 'This screen can’t read your phone’s motion sensor, so shaking won’t roll here. Flick the dice across the felt instead. Shake works in the Android app.'));
+    if (NATIVE && NATIVE.checkUpdate) {
+      const r = document.createElement('div'); r.className = 'row';
+      const l = document.createElement('span'); l.className = 'lab'; l.textContent = 'App version';
+      const sm = document.createElement('small');
+      let ver = ''; try { ver = NATIVE.appVersion(); } catch (e) {}
+      let live = false; try { live = NATIVE.pageUpdated(); } catch (e) {}
+      sm.textContent = (ver ? ver + ' \u00b7 ' : '') + (live ? 'running the latest page from GitHub' : 'running the page built into the app');
+      l.appendChild(sm);
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'seg'; b.style.padding = '0 14px'; b.style.minHeight = '40px'; b.style.fontWeight = '600'; b.style.fontSize = '14px';
+      b.textContent = 'Check now';
+      b.addEventListener('click', () => { hud('Checking for updates'); try { NATIVE.checkUpdate(); } catch (e) {} });
+      r.append(l, b);
+      body.appendChild(group('Updates', [r], 'Updates download by themselves when you open the app, then apply the next time you\u2019re on the home screen. Your games are kept.'));
+    }
     $('settings').hidden = false;
     $('setClose').focus();
   }
@@ -1614,6 +1628,22 @@ table.ss{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
     return true;
   }
   window.__nativeBack = back;
+
+  // ---------- live updates (Android app) ----------
+  let updatePending = false;
+  function idle() { return $('game').hidden && $('newg').hidden && $('settings').hidden && $('sheet').hidden && !overlay.children.length; }
+  function applyUpdate() {
+    try { sessionStorage.setItem('scoreit-updated', '1'); } catch (e) {}
+    save();
+    location.reload();
+  }
+  window.__updateReady = () => { if (idle()) applyUpdate(); else updatePending = true; };
+  window.__updateChecked = result => {
+    if (result === 'ready') hud('Update downloaded \u00b7 applies when you close Settings');
+    else if (result === 'current') hud('You have the latest version');
+    else if (result === 'offline') hud('Couldn\u2019t reach the update server');
+  };
+  setInterval(() => { if (updatePending && idle()) applyUpdate(); }, 1500);
   document.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
   window.addEventListener('resize', () => {
     if (!$('game').hidden) { layoutGame(); const gm = current(); if (gm && theme(gm).rain) rain.set(true); }
@@ -1625,6 +1655,7 @@ table.ss{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
     store = load(data && data.store);
     applyLook();
     renderHome();
+    try { if (sessionStorage.getItem('scoreit-updated')) { sessionStorage.removeItem('scoreit-updated'); setTimeout(() => hud('Updated to the latest version'), 300); } } catch (e) {}
     if (store.openId && find(store.openId)) openGame(store.openId); else store.openId = null;
   }
   if (window.claude && window.claude.hot && window.claude.hot.snapshot) window.claude.hot.snapshot(() => ({ store }));

@@ -30,8 +30,17 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
+import java.io.File
+import java.io.FileInputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import kotlin.concurrent.thread
 import kotlin.math.abs
 import kotlin.math.sqrt
+
+/** The newest page on GitHub. The app downloads it in the background so updates arrive without a reinstall. */
+private const val LIVE_PAGE_URL =
+    "https://raw.githubusercontent.com/itsjaymez/Score-it/main/app/src/main/assets/index.html"
 
 /**
  * Score It is one web page (assets/index.html) running in a WebView.
@@ -48,6 +57,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
     private var lastMagnitude = -1f
     private var lastShakeSent = 0L
     private var lastHaptic = 0L
+    private val livePage: File by lazy { File(filesDir, "live/index.html") }
+    @Volatile private var updateReady = false
     private val vibrator: Vibrator? by lazy {
         if (Build.VERSION.SDK_INT >= 31) {
             (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
@@ -84,13 +95,21 @@ class MainActivity : ComponentActivity(), SensorEventListener {
             WindowInsetsCompat.CONSUMED
         }
 
-        // Serve the bundled page from a fixed https origin so its saved games (localStorage) stay put.
+        dropStalePageAfterReinstall()
+
+        // Serve the page from a fixed https origin so its saved games (localStorage) stay put.
+        // If a newer page was downloaded from GitHub, serve that instead of the one bundled in the APK.
         val assets = WebViewAssetLoader.Builder()
             .addPathHandler("/assets/", WebViewAssetLoader.AssetsPathHandler(this))
             .build()
         web.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                assets.shouldInterceptRequest(request.url)
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (request.url.host == "appassets.androidplatform.net" && request.url.path == "/assets/index.html" && livePage.exists()) {
+                    return runCatching { WebResourceResponse("text/html", "utf-8", FileInputStream(livePage)) }.getOrNull()
+                        ?: assets.shouldInterceptRequest(request.url)
+                }
+                return assets.shouldInterceptRequest(request.url)
+            }
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                 request.url.host != "appassets.androidplatform.net"
         }
@@ -117,6 +136,54 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
         sensors = getSystemService(Context.SENSOR_SERVICE) as? SensorManager
         accel = sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+
+        checkForUpdate()
+    }
+
+    // ---------- live updates ----------
+    /** A freshly installed APK carries its own page, so forget any page downloaded for the old one. */
+    private fun dropStalePageAfterReinstall() {
+        val prefs = getSharedPreferences("live", MODE_PRIVATE)
+        val installed = runCatching { packageManager.getPackageInfo(packageName, 0).lastUpdateTime }.getOrDefault(0L)
+        if (prefs.getLong("apkInstalledAt", -1L) != installed) {
+            livePage.delete()
+            prefs.edit().putLong("apkInstalledAt", installed).apply()
+        }
+    }
+
+    private fun currentPage(): String = runCatching {
+        if (livePage.exists()) livePage.readText() else assets.open("index.html").bufferedReader().use { it.readText() }
+    }.getOrDefault("")
+
+    /** Downloads the newest page in the background; the page reloads into it when nothing is open. */
+    private fun checkForUpdate(fromUser: Boolean = false) {
+        thread(name = "page-update") {
+            val fresh = runCatching {
+                val conn = URL(LIVE_PAGE_URL + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
+                conn.connectTimeout = 8000
+                conn.readTimeout = 15000
+                conn.setRequestProperty("Cache-Control", "no-cache")
+                try {
+                    if (conn.responseCode == 200) conn.inputStream.bufferedReader().use { it.readText() } else null
+                } finally { conn.disconnect() }
+            }.getOrNull()
+            // Only accept a complete Score It page.
+            val valid = fresh != null && fresh.length > 20000 && fresh.contains("ScoreNative") && fresh.trimEnd().endsWith("</html>")
+            val result = when {
+                !valid -> "offline"
+                fresh == currentPage() -> "current"
+                else -> {
+                    livePage.parentFile?.mkdirs()
+                    val tmp = File(livePage.parentFile, "index.tmp")
+                    tmp.writeText(fresh!!)
+                    if (tmp.renameTo(livePage)) { updateReady = true; "ready" } else "offline"
+                }
+            }
+            runOnUiThread {
+                if (result == "ready") web.evaluateJavascript("window.__updateReady && window.__updateReady()", null)
+                if (fromUser) web.evaluateJavascript("window.__updateChecked && window.__updateChecked('$result')", null)
+            }
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -196,6 +263,15 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
         @JavascriptInterface
         fun hasMotion(): Boolean = accel != null
+
+        @JavascriptInterface
+        fun checkUpdate() = checkForUpdate(fromUser = true)
+
+        @JavascriptInterface
+        fun appVersion(): String = runCatching { packageManager.getPackageInfo(packageName, 0).versionName ?: "" }.getOrDefault("")
+
+        @JavascriptInterface
+        fun pageUpdated(): Boolean = livePage.exists()
 
         @JavascriptInterface
         fun keepAwake(on: Boolean) {
